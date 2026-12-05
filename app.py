@@ -34,3 +34,39 @@ for f in sorted(root.iterdir()):
             if f.suffix==".mp4": st.video(str(f))
             if f.suffix==".mp3": st.audio(str(f))
             st.download_button("Download",f.read_bytes(),file_name=f.name,key=str(f))
+
+st.header("Extract and explore")
+media=[f for f in root.iterdir() if f.is_file() and f.suffix in {".mp4",".webm",".mp3"}]
+if media:
+    selected=st.selectbox("Media",media,format_func=lambda p:p.name)
+    if st.button("Transcribe"):
+        try:
+            from transcribe import transcribe
+            st.success(str(transcribe(selected)))
+        except Exception as e: st.error(str(e))
+    if selected.suffix!=".mp3" and st.button("Extract screen text"):
+        try:
+            from visual import extract
+            st.success(str(extract(selected)))
+        except Exception as e: st.error(str(e))
+sources=[f for f in root.iterdir() if f.name.endswith((".ocr.txt",".transcript.txt"))]
+if sources:
+    source=st.selectbox("Text source",sources,format_func=lambda p:p.name)
+    permission=st.checkbox("Allow sending selected text to paid AI API")
+    if st.button("Generate insight",disabled=not permission):
+        try:
+            from insight import analyze
+            st.success(str(analyze(source)))
+        except Exception as e: st.error(str(e))
+from knowledge import index,search
+q=st.text_input("Search knowledge")
+if q:
+    index(root)
+    for name,body in search(q,root):
+        st.text(name)
+        st.text(body[:4000])
+insights=[f for f in root.iterdir() if f.name.endswith(".insight.json")]
+if insights:
+    from export import markdown
+    item=st.selectbox("Export insight",insights,format_func=lambda p:p.name)
+    st.download_button("Export Markdown",markdown(item),file_name=item.name+".md")
